@@ -228,6 +228,33 @@ impl Storage {
         format!("\"{}\"", escaped)
     }
 
+    /// Append a working directory filter to `sql`.
+    ///
+    /// Non-recursive matches `dir` exactly. Recursive matches `dir` itself and
+    /// any path below it, comparing a literal, case-sensitive prefix (no LIKE
+    /// wildcards) that ends in `/` so prefix-sharing siblings are excluded.
+    fn push_working_dir_filter(
+        sql: &mut String,
+        params: &mut Vec<Box<dyn rusqlite::ToSql>>,
+        dir: &str,
+        recursive: bool,
+    ) {
+        if recursive {
+            let prefix = if dir.ends_with('/') {
+                dir.to_string()
+            } else {
+                format!("{}/", dir)
+            };
+            sql.push_str(" AND (working_dir = ? OR substr(working_dir, 1, length(?)) = ?)");
+            params.push(Box::new(dir.to_string()));
+            params.push(Box::new(prefix.clone()));
+            params.push(Box::new(prefix));
+        } else {
+            sql.push_str(" AND working_dir = ?");
+            params.push(Box::new(dir.to_string()));
+        }
+    }
+
     /// Fallback search using SQL LIKE when FTS5 fails
     /// This is slower but handles any character combination
     ///
@@ -266,13 +293,7 @@ impl Storage {
 
         // Add working directory filter
         if let Some(ref dir) = &query.working_dir {
-            if query.recursive {
-                sql.push_str(" AND working_dir LIKE ?");
-                params.push(Box::new(format!("{}%", dir)));
-            } else {
-                sql.push_str(" AND working_dir = ?");
-                params.push(Box::new(dir.clone()));
-            }
+            Self::push_working_dir_filter(&mut sql, &mut params, dir, query.recursive);
         }
 
         // Add ordering
@@ -336,13 +357,7 @@ impl Storage {
 
         // Add working directory filter
         if let Some(ref dir) = query.working_dir {
-            if query.recursive {
-                sql.push_str(" AND working_dir LIKE ?");
-                params.push(Box::new(format!("{}%", dir)));
-            } else {
-                sql.push_str(" AND working_dir = ?");
-                params.push(Box::new(dir.clone()));
-            }
+            Self::push_working_dir_filter(&mut sql, &mut params, dir, query.recursive);
         }
 
         // Add text search if provided
