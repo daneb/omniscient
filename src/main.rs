@@ -554,7 +554,7 @@ fn main() -> Result<()> {
             println!(
                 "Failed: {} ({:.1}%)",
                 stats.failed_commands,
-                100.0 - stats.success_rate()
+                stats.failure_rate()
             );
 
             if let (Some(oldest), Some(newest)) = (&stats.oldest_command, &stats.newest_command) {

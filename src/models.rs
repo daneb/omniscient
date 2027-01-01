@@ -115,6 +115,15 @@ impl Stats {
             (self.successful_commands as f64 / self.total_commands as f64) * 100.0
         }
     }
+
+    /// Calculate failure rate as a percentage (0.0 when there is no history)
+    pub fn failure_rate(&self) -> f64 {
+        if self.total_commands == 0 {
+            0.0
+        } else {
+            100.0 - self.success_rate()
+        }
+    }
 }
 
 /// Statistics for a single category
