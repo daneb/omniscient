@@ -179,11 +179,25 @@ fn colorize_category(category: &str) -> colored::ColoredString {
 
 /// Highlight the first occurrence of `query` in `text` using bold + underline
 fn highlight_match(text: &str, query: &str) -> String {
-    let lower_text = text.to_lowercase();
     let lower_query = query.to_lowercase();
+    if lower_query.is_empty() {
+        return text.to_string();
+    }
+    // Lower-casing can change byte length (e.g. 'İ'), so keep, for every
+    // lowered char, the byte span of the original char it came from.
+    let mut lower_text = String::with_capacity(text.len());
+    let mut spans = Vec::with_capacity(text.len());
+    for (orig_start, ch) in text.char_indices() {
+        let orig_span = (orig_start, orig_start + ch.len_utf8());
+        for lower_ch in ch.to_lowercase() {
+            lower_text.push(lower_ch);
+            spans.extend(std::iter::repeat_n(orig_span, lower_ch.len_utf8()));
+        }
+    }
     match lower_text.find(&lower_query) {
-        Some(start) => {
-            let end = start + query.len();
+        Some(lower_start) => {
+            let start = spans[lower_start].0;
+            let end = spans[lower_start + lower_query.len() - 1].1;
             let prefix = &text[..start];
             let matched = &text[start..end];
             let suffix = &text[end..];
