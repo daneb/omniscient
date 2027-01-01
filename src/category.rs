@@ -98,8 +98,11 @@ impl Categorizer {
 
     /// Categorize a command based on its first word
     pub fn categorize(&self, command: &str) -> String {
-        // Extract the first word (the actual command)
-        let first_word = command.split_whitespace().next().unwrap_or("");
+        // Extract the first word after any leading variable assignments
+        let first_word = command
+            .split_whitespace()
+            .find(|word| !is_assignment(word))
+            .unwrap_or("");
 
         // Remove any path prefix (e.g., /usr/bin/git -> git)
         let cmd_name = first_word.rsplit('/').next().unwrap_or(first_word);
@@ -128,6 +131,22 @@ impl Categorizer {
 impl Default for Categorizer {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+/// Whether a word is a variable assignment such as `RUST_LOG=debug`:
+/// a non-empty name of ASCII letters, digits and `_`, not starting with a
+/// digit, before the first `=`.
+fn is_assignment(word: &str) -> bool {
+    let Some((name, _value)) = word.split_once('=') else {
+        return false;
+    };
+    let mut chars = name.chars();
+    match chars.next() {
+        Some(first) if first.is_ascii_alphabetic() || first == '_' => {
+            chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+        }
+        _ => false,
     }
 }
 
