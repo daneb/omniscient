@@ -207,14 +207,36 @@ fn highlight_match(text: &str, query: &str) -> String {
     }
 }
 
-/// Resolve the directory to query (from --dir flag or current directory)
+/// Resolve the directory to query (from --dir flag or current directory).
+///
+/// A `--dir` value is made absolute against the current directory and
+/// normalised lexically (no filesystem access), so `.`, `./app`, `app/` and
+/// `other/../app` all match how directories are recorded, even if deleted.
 fn resolve_directory(dir_arg: Option<String>) -> Result<String> {
-    match dir_arg {
-        Some(path) => Ok(path),
-        None => env::current_dir()
-            .map(|p| p.to_string_lossy().to_string())
-            .map_err(omniscient::OmniscientError::Io),
+    let cwd = env::current_dir().map_err(omniscient::OmniscientError::Io)?;
+    let path = match dir_arg {
+        Some(arg) => normalize_path(&cwd.join(arg)),
+        None => cwd,
+    };
+    Ok(path.to_string_lossy().to_string())
+}
+
+/// Lexically normalise a path: drop `.` components, resolve `..` against
+/// the preceding component, and remove any trailing separator.
+fn normalize_path(path: &std::path::Path) -> std::path::PathBuf {
+    use std::path::Component;
+
+    let mut normalized = std::path::PathBuf::new();
+    for component in path.components() {
+        match component {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                normalized.pop();
+            }
+            other => normalized.push(other.as_os_str()),
+        }
     }
+    normalized
 }
 
 fn main() -> Result<()> {
