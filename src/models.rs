@@ -2,6 +2,10 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
+/// Durations below this are shown as seconds with one decimal; from here
+/// on they would round to "60.0s", so they are shown as minutes instead.
+const SECONDS_DISPLAY_LIMIT_MS: i64 = 59_950;
+
 /// Represents a single command execution record
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct CommandRecord {
@@ -74,12 +78,19 @@ impl CommandRecord {
     pub fn duration_display(&self) -> String {
         if self.duration_ms < 1000 {
             format!("{}ms", self.duration_ms)
-        } else if self.duration_ms < 60_000 {
+        } else if self.duration_ms < SECONDS_DISPLAY_LIMIT_MS {
             format!("{:.1}s", self.duration_ms as f64 / 1000.0)
         } else {
-            let minutes = self.duration_ms / 60_000;
-            let seconds = (self.duration_ms % 60_000) / 1000;
-            format!("{}m{}s", minutes, seconds)
+            // Values that would round to "60.0s" are shown as a full minute.
+            let total_seconds = (self.duration_ms / 1000).max(60);
+            let hours = total_seconds / 3600;
+            let minutes = (total_seconds % 3600) / 60;
+            let seconds = total_seconds % 60;
+            if hours > 0 {
+                format!("{}h{}m{}s", hours, minutes, seconds)
+            } else {
+                format!("{}m{}s", minutes, seconds)
+            }
         }
     }
 }
