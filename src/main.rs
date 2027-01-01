@@ -149,6 +149,15 @@ fn colorize_status(cmd: &omniscient::CommandRecord) -> colored::ColoredString {
     }
 }
 
+/// Return "time" or "times" to agree with a usage count
+fn times_word(count: i32) -> &'static str {
+    if count == 1 {
+        "time"
+    } else {
+        "times"
+    }
+}
+
 /// Return a colored string for a category name
 fn colorize_category(category: &str) -> colored::ColoredString {
     match category {
@@ -357,10 +366,11 @@ fn main() -> Result<()> {
                     highlight_match(&cmd.command, &query)
                 );
                 println!(
-                    "  Category: {} | Duration: {} | Usage: {} times | Dir: {}",
+                    "  Category: {} | Duration: {} | Usage: {} {} | Dir: {}",
                     colorize_category(&cmd.category),
                     cmd.duration_display(),
                     cmd.usage_count,
+                    times_word(cmd.usage_count),
                     cmd.working_dir.dimmed()
                 );
                 println!();
@@ -405,11 +415,12 @@ fn main() -> Result<()> {
                     cmd.command
                 );
                 println!(
-                    "  Dir: {} | Category: {} | Duration: {} | Usage: {} times",
+                    "  Dir: {} | Category: {} | Duration: {} | Usage: {} {}",
                     cmd.working_dir.dimmed(),
                     colorize_category(&cmd.category),
                     cmd.duration_display(),
-                    cmd.usage_count
+                    cmd.usage_count,
+                    times_word(cmd.usage_count)
                 );
                 println!();
             }
@@ -444,10 +455,11 @@ fn main() -> Result<()> {
                     cmd.command
                 );
                 println!(
-                    "  Category: {} | Duration: {} | Usage: {} times",
+                    "  Category: {} | Duration: {} | Usage: {} {}",
                     colorize_category(&cmd.category),
                     cmd.duration_display(),
-                    cmd.usage_count
+                    cmd.usage_count,
+                    times_word(cmd.usage_count)
                 );
                 println!();
             }
@@ -473,10 +485,11 @@ fn main() -> Result<()> {
             println!("\nTop {} most frequently used command(s):\n", results.len());
             for (index, cmd) in results.iter().enumerate() {
                 println!(
-                    "{}. {} (used {} times)",
+                    "{}. {} (used {} {})",
                     index + 1,
                     cmd.command,
-                    cmd.usage_count.to_string().bold()
+                    cmd.usage_count.to_string().bold(),
+                    times_word(cmd.usage_count)
                 );
                 println!(
                     "   Category: {} | Last used: {} | Avg duration: {}",
@@ -529,8 +542,9 @@ fn main() -> Result<()> {
                     cmd.command
                 );
                 println!(
-                    "  Used {} times | Duration: {} | Dir: {}",
+                    "  Used {} {} | Duration: {} | Dir: {}",
                     cmd.usage_count.to_string().bold(),
+                    times_word(cmd.usage_count),
                     cmd.duration_display(),
                     cmd.working_dir.dimmed()
                 );
