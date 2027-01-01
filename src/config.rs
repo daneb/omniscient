@@ -5,7 +5,11 @@ use std::fs;
 use std::path::PathBuf;
 
 /// Main configuration structure
-#[derive(Debug, Clone, Serialize, Deserialize)]
+///
+/// Missing sections and settings in the config file take their value from
+/// `Config::default()`.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Config {
     pub storage: StorageConfig,
     pub privacy: PrivacyConfig,
@@ -14,6 +18,7 @@ pub struct Config {
 
 /// Storage configuration
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
 pub struct StorageConfig {
     /// Storage type (currently only "sqlite" is supported)
     #[serde(rename = "type")]
@@ -25,6 +30,7 @@ pub struct StorageConfig {
 
 /// Privacy and redaction configuration
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
 pub struct PrivacyConfig {
     /// List of regex patterns to redact
     pub redact_patterns: Vec<String>,
@@ -35,6 +41,7 @@ pub struct PrivacyConfig {
 
 /// Capture behavior configuration
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
 pub struct CaptureConfig {
     /// Minimum command duration to capture (ms)
     pub min_duration_ms: i64,
@@ -43,27 +50,35 @@ pub struct CaptureConfig {
     pub max_history_size: usize,
 }
 
-impl Default for Config {
+impl Default for StorageConfig {
     fn default() -> Self {
         Self {
-            storage: StorageConfig {
-                storage_type: "sqlite".to_string(),
-                path: "~/.omniscient/history.db".to_string(),
-            },
-            privacy: PrivacyConfig {
-                redact_patterns: vec![
-                    "password".to_string(),
-                    "token".to_string(),
-                    "secret".to_string(),
-                    "api_key".to_string(),
-                    "apikey".to_string(),
-                ],
-                enabled: true,
-            },
-            capture: CaptureConfig {
-                min_duration_ms: 0,
-                max_history_size: 100_000,
-            },
+            storage_type: "sqlite".to_string(),
+            path: "~/.omniscient/history.db".to_string(),
+        }
+    }
+}
+
+impl Default for PrivacyConfig {
+    fn default() -> Self {
+        Self {
+            redact_patterns: vec![
+                "password".to_string(),
+                "token".to_string(),
+                "secret".to_string(),
+                "api_key".to_string(),
+                "apikey".to_string(),
+            ],
+            enabled: true,
+        }
+    }
+}
+
+impl Default for CaptureConfig {
+    fn default() -> Self {
+        Self {
+            min_duration_ms: 0,
+            max_history_size: 100_000,
         }
     }
 }
